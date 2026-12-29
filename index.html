@@ -204,17 +204,29 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
+		const packParts = [{"file": "index.pck.part01", "size": 8388608}, {"file": "index.pck.part02", "size": 8388608}, {"file": "index.pck.part03", "size": 7567020}];
+		const packVersion = "0.10.11-1696b0253d8f";
+		// Fetch in smaller pieces, reassemble the original Godot pack.
+		// Use a versioned URL to avoid mixing cached chunks from different builds.
+		const packDownload = (async () => {
+			const expectedSize = GODOT_CONFIG.fileSizes["index.pck"];
+			const merged = new Uint8Array(expectedSize);
+			let offset = 0;
+			for (const part of packParts) {
+				const response = await fetch(part.file + "?v=" + encodeURIComponent(packVersion));
+				if (!response.ok) throw new Error("Failed loading " + part.file + ": " + response.status);
+				const bytes = new Uint8Array(await response.arrayBuffer());
+				if (bytes.length !== part.size) throw new Error("Unexpected size for " + part.file);
+				merged.set(bytes, offset);
+				offset += bytes.length;
+				statusProgress.value = offset;
+				statusProgress.max = expectedSize;
+			}
+			if (offset !== expectedSize) throw new Error("Incomplete game pack");
+			return engine.preloadFile(merged, "index.pck");
+		})();
+		Promise.all([engine.init(GODOT_CONFIG.executable), packDownload])
+			.then(() => engine.start({args: ["--main-pack", "index.pck"].concat(GODOT_CONFIG.args)})).then(() => {
 			setStatusMode('hidden');
 		}, displayFailureNotice);
 	}
