@@ -116,7 +116,7 @@ body {
 		<script src="venue-mobile-setup.js"></script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":24375700,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":25017544,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -204,8 +204,8 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		const packParts = [{"file": "index.pck.part01", "size": 8388608}, {"file": "index.pck.part02", "size": 8388608}, {"file": "index.pck.part03", "size": 7598484}];
-		const packVersion = "0.11.1-f2e266bb31cb";
+		const packParts = [{"file": "index.pck.part01", "size": 8388608}, {"file": "index.pck.part02", "size": 8388608}, {"file": "index.pck.part03", "size": 8240328}];
+		const packVersion = "0.11.2-913a73080467";
 		// Fetch in smaller pieces, reassemble the original Godot pack.
 		// Use a versioned URL to avoid mixing cached chunks from different builds.
 		const packDownload = (async () => {
