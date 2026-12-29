@@ -5,6 +5,43 @@
   const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
   const css=(e,s)=>Object.assign(e.style,s);
   const base={background:'#17212a',color:'#fff',border:'1px solid #63717a',borderRadius:'7px',padding:'10px 12px',font:'500 14px system-ui',touchAction:'manipulation'};
+  // Mobile Safari requires a trusted gesture for both media and motion.
+  // A single native entry button satisfies both without opening the old debug UI.
+  const entry=el('div');
+  css(entry,{position:'fixed',inset:'0',background:'rgba(10,17,24,.56)',display:'grid',placeItems:'center',zIndex:'104',touchAction:'manipulation'});
+  const enter=el('button','Enter venue');
+  enter.type='button';
+  enter.setAttribute('aria-label','Enter venue and enable sound and motion');
+  css(enter,{...base,padding:'15px 24px',font:'600 17px system-ui',boxShadow:'0 4px 18px #0006'});
+  entry.appendChild(enter);
+  let entered=false, audioChosen=false;
+  function chooseAudio(){
+    if(!window.W11Audio)return;
+    if(!audioChosen){audioChosen=true;window.W11Audio.enableCompatibility();}
+    else if(window.W11Audio.status()==='waiting'||window.W11Audio.status()==='error')window.W11Audio.enableFromGesture();
+  }
+  // Capture the physical release before the legacy document-level Web Audio
+  // unlock listener. The click then makes the motion request synchronously.
+  function beginAudio(e){
+    if(e.isTrusted && !entered && entry.contains(e.target))chooseAudio();
+  }
+  for(const type of ['pointerup','touchend','click'])
+    window.addEventListener(type,beginAudio,{capture:true,passive:true});
+  enter.addEventListener('click',e=>{
+    if(!e.isTrusted||entered)return;
+    entered=true;
+    chooseAudio();
+    window.W11Motion?.requestPermission();
+    entry.remove();
+    for(const type of ['pointerup','touchend','click'])
+      window.removeEventListener(type,beginAudio,true);
+  });
+  document.body.appendChild(entry);
+
+  // Godot may call show() when audio or motion permissions are unavailable.
+  // This is intentionally a no-op in normal use; diagnostics are opt-in.
+  const debug=new URLSearchParams(location.search).get('debug')==='1';
+  if(!debug){window.W11Setup={show(){},details(){return {audio:window.W11Audio?.details(),motion:window.W11Motion?.details()};}};return;}
   const open=el('button','Mobile setup');
   css(open,{...base,position:'fixed',bottom:'max(64px, calc(env(safe-area-inset-bottom) + 54px))',left:'50%',transform:'translateX(-50%)',zIndex:'101',fontSize:'12px',padding:'5px 10px'});
   const panel=el('section');panel.hidden=true;
@@ -25,7 +62,7 @@
   function policy(feature){try{const p=document.permissionsPolicy||document.featurePolicy;return p?p.allowsFeature(feature):'unknown';}catch{return 'unknown';}}
   function update(){
     const a=window.W11Audio?.details(),m=window.W11Motion?.details();
-    const lines=['W11 0.10.6 | '+(embedded?'embedded':'standalone')+' | secure '+isSecureContext,
+    const lines=['W11 0.10.7 | '+(embedded?'embedded':'standalone')+' | secure '+isSecureContext,
       'Policy: audio='+policy('autoplay')+' gyro='+policy('gyroscope')+' accel='+policy('accelerometer'),
       'Audio: '+(window.W11Audio?.status()||'bridge missing'),
       a?'Context '+a.context+'; '+(a.compatibility?'compatible':'Web Audio')+'; game updates '+a.bridgeCalls:'',
@@ -38,5 +75,5 @@
   }
   open.addEventListener('click',()=>{panel.hidden=false;open.hidden=true;update();});
   document.body.append(open,panel);setInterval(()=>{if(!panel.hidden && document.activeElement!==report)update();},500);
-  window.W11Setup={show(){panel.hidden=false;open.hidden=true;update();},details:update};
+  window.W11Setup={show(){},details:update};
 })();
