@@ -272,7 +272,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		const packParts = [{"file": "index.pck.part01", "size": 8388608}, {"file": "index.pck.part02", "size": 8388608}, {"file": "index.pck.part03", "size": 8388608}, {"file": "index.pck.part04", "size": 85676}];
+		const packParts = [{"file": "index-3d7336c9e66c.pck.part01", "size": 8388608}, {"file": "index-3d7336c9e66c.pck.part02", "size": 8388608}, {"file": "index-3d7336c9e66c.pck.part03", "size": 8388608}, {"file": "index-3d7336c9e66c.pck.part04", "size": 85676}];
 		const packVersion = "0.12.3-3d7336c9e66c";
 		// Fetch in smaller pieces, reassemble the original Godot pack.
 		// Use a versioned URL to avoid mixing cached chunks from different builds.
@@ -281,10 +281,23 @@ const engine = new Engine(GODOT_CONFIG);
 			const merged = new Uint8Array(expectedSize);
 			let offset = 0;
 			for (const part of packParts) {
-				const response = await fetch(part.file + "?v=" + encodeURIComponent(packVersion));
-				if (!response.ok) throw new Error("Failed loading " + part.file + ": " + response.status);
-				const bytes = new Uint8Array(await response.arrayBuffer());
-				if (bytes.length !== part.size) throw new Error("Unexpected size for " + part.file);
+				let bytes;
+				// Published filenames include a content hash; caches cannot substitute a different release.
+				// Retry transient Pages/CDN propagation errors with a fresh URL.
+				for (let attempt = 0; attempt < 3; attempt++) {
+					try {
+						const url = part.file + "?v=" + encodeURIComponent(packVersion) + (attempt ? "&retry=" + Date.now() : "");
+						const response = await fetch(url, {cache: "no-store"});
+						if (!response.ok) throw new Error("Failed loading " + part.file + ": " + response.status);
+						const received = new Uint8Array(await response.arrayBuffer());
+						if (received.length !== part.size) throw new Error("Unexpected size for " + part.file + " (expected " + part.size + ", received " + received.length + ")");
+						bytes = received;
+						break;
+					} catch (error) {
+						if (attempt === 2) throw error;
+						await new Promise(resolve => setTimeout(resolve, 650 * (attempt + 1)));
+					}
+				}
 				merged.set(bytes, offset);
 				offset += bytes.length;
 				statusProgress.value = offset;
