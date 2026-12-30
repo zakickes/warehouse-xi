@@ -184,7 +184,7 @@ body {
 </script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":25077084,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":25080552,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -272,8 +272,8 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		const packParts = [{"file": "index.pck.part01", "size": 8388608}, {"file": "index.pck.part02", "size": 8388608}, {"file": "index.pck.part03", "size": 8299868}];
-		const packVersion = "0.11.7-fde4a11c2843";
+		const packParts = [{"file": "index.pck.part01", "size": 8388608}, {"file": "index.pck.part02", "size": 8388608}, {"file": "index.pck.part03", "size": 8303336}];
+		const packVersion = "0.11.8-cb487da90901";
 		// Fetch in smaller pieces, reassemble the original Godot pack.
 		// Use a versioned URL to avoid mixing cached chunks from different builds.
 		const packDownload = (async () => {
